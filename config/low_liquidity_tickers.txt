@@ -1,0 +1,8 @@
+# Low-liquidity / thin-float tickers.
+# The linter is STRICTER on these: every warning (hype, urgency, price targets,
+# guarantees, absolutes) becomes a hard FAILURE. A single viral post can move
+# these names, so the bar for what we publish is higher.
+#
+# One ticker per line, uppercase, no leading $. Lines starting with # are comments.
+
+AEHR
