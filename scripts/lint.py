@@ -89,6 +89,61 @@ class Finding:
         loc = f"L{self.line}: " if self.line else ""
         return f"  [{self.level}] {self.code}: {loc}{self.msg}"
 
+    def to_dict(self) -> dict:
+        """JSON-serializable view (used by the web UI and the future API)."""
+        return {"level": self.level, "code": self.code, "msg": self.msg, "line": self.line}
+
+
+class LintResult:
+    """Structured outcome of linting one draft.
+
+    This is the programmatic seam the web UI (and a future JSON API) consume so
+    they never have to re-implement or shell out to the CLI. The rules live here,
+    once.
+    """
+
+    def __init__(self, ticker: str | None, escalate: bool, findings: list[Finding]):
+        self.ticker = ticker
+        self.escalate = escalate  # True when low-liquidity strict mode is on
+        self.findings = findings
+
+    @property
+    def errors(self) -> list[Finding]:
+        return [f for f in self.findings if f.level == "ERROR"]
+
+    @property
+    def warnings(self) -> list[Finding]:
+        return [f for f in self.findings if f.level == "WARN"]
+
+    @property
+    def passed(self) -> bool:
+        """A draft passes when it has zero errors (warnings are allowed)."""
+        return not self.errors
+
+
+def lint_text(
+    text: str,
+    explicit_ticker: str | None = None,
+    low_liq: set[str] | None = None,
+) -> LintResult:
+    """Lint draft text and return structured findings.
+
+    Pure given its inputs (no file I/O, no printing, no sys.exit), so it is safe
+    to call live on every keystroke from the web UI. `main()` is a thin wrapper
+    over this, which keeps CLI and UI behavior identical by construction.
+    """
+    sections = parse_sections(text)
+    ticker = detect_ticker(text, sections, explicit_ticker)
+    if low_liq is None:
+        low_liq = load_low_liquidity()
+    escalate = bool(ticker and ticker in low_liq)
+
+    findings: list[Finding] = []
+    check_disclosure(sections, findings)
+    check_disclaimer(text, sections, findings)
+    check_quality(text, findings, escalate)
+    return LintResult(ticker, escalate, findings)
+
 
 def load_low_liquidity() -> set[str]:
     if not LOW_LIQ_FILE.is_file():
@@ -219,23 +274,15 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     text = path.read_text(encoding="utf-8", errors="replace")
-    sections = parse_sections(text)
 
-    ticker = detect_ticker(text, sections, args.ticker)
-    low_liq = load_low_liquidity()
-    escalate = bool(ticker and ticker in low_liq)
-
-    findings: list[Finding] = []
-    check_disclosure(sections, findings)
-    check_disclaimer(text, sections, findings)
-    check_quality(text, findings, escalate)
-
-    errors = [f for f in findings if f.level == "ERROR"]
-    warns = [f for f in findings if f.level == "WARN"]
+    result = lint_text(text, args.ticker)
+    findings = result.findings
+    errors = result.errors
+    warns = result.warnings
 
     print(f"Linting: {path}")
-    print(f"Ticker: {ticker or 'unknown'}"
-          + (f"  [LOW-LIQUIDITY — strict mode: warnings are failures]" if escalate else ""))
+    print(f"Ticker: {result.ticker or 'unknown'}"
+          + (f"  [LOW-LIQUIDITY — strict mode: warnings are failures]" if result.escalate else ""))
 
     if findings:
         for f in findings:

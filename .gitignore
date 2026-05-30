@@ -6,6 +6,10 @@
 credentials.json
 config/secrets*
 
+# Streamlit auth secrets (real ones live in env / Fly secrets; example is tracked).
+.streamlit/secrets.toml
+webui/.streamlit/secrets.toml
+
 # Python
 __pycache__/
 *.pyc

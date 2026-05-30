@@ -1,0 +1,4 @@
+# Web UI dependencies. NOTE: the pipeline scripts themselves stay stdlib-only;
+# these deps live only in the web layer.
+streamlit>=1.42,<2          # native OIDC auth (st.login/st.user) landed in 1.42
+Authlib>=1.3.2              # required by Streamlit for OpenID Connect
