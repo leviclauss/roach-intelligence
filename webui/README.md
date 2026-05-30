@@ -125,3 +125,16 @@ store instead of a volume — out of scope for v1.
 Planned evolution: a FastAPI backend exposing `core.py` (`/transform`, `/lint`,
 `/drafts`) with a React + Monaco frontend that renders lint findings as inline
 squiggles. No rule changes — it consumes the same seam this app does.
+
+## v2 (later): commit uploads back to git
+
+On a deployed instance `DATA_DIR` is the Fly volume, so research docs uploaded
+here are **not** version-controlled — no history, no audit trail, which is
+exactly the property RESEARCH_PROTOCOL.md leans on ("git is the system of record
+for what a post was published from"). Today, closing that gap is a manual
+discipline: commit deployed-UI uploads back to the repo.
+
+The real fix is to make the seam do it: have `core.py` commit-and-push the
+volume's `research/` + `output/` on save, or expose a "snapshot to git" / export
+action. It lives behind `core.py`, so both this app and the v2 frontend get it
+for free. Until then, treat git as the system of record by hand.
