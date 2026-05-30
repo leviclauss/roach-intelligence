@@ -1,0 +1,8 @@
+[server]
+headless = true
+# Behind Fly's HTTPS proxy; keep XSRF on, CORS off for the OAuth round-trip.
+enableCORS = false
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false

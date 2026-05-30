@@ -1,0 +1,35 @@
+# Fly.io deployment for the roach-intelligence web UI.
+# Rename `app` to a unique name, then: fly launch --no-deploy (first time) /
+# fly deploy. See webui/README.md for the full step-by-step + secrets.
+
+app = "roach-intelligence-ui"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  DATA_DIR = "/data"
+
+# Persistent volume for /research + /output so drafts survive restarts/redeploys.
+# Create it once with: fly volume create roach_data --size 1
+[mounts]
+  source = "roach_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8501
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  # Single instance: keeps file-based last-write-wins coherent (no cross-machine
+  # races on the shared volume).
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 20
+    hard_limit = 25
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
